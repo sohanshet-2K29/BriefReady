@@ -3,7 +3,10 @@
 **Turn vague client requests into clear, actionable project briefs.**
 
 BriefReady helps freelancers and developers understand what a client actually needs before starting a project. It analyses unstructured project requests, identifies confirmed, unclear and missing requirements, and generates questions that help clarify expectations.
-LIVE DEMO - [Live Demo Url](https://recursivemindsbriefready.vercel.app/)
+
+##  Live Demo
+
+[Try BriefReady](https://recursivemindsbriefready.vercel.app/)
 ## The Problem
 
 Client requests are often incomplete or ambiguous.
