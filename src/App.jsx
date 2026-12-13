@@ -16,6 +16,8 @@ import {
   projectToJson,
 } from './files.js';
 import Highlighted from './Highlighted.jsx';
+import { ClientTools, ClientQuestionnaire, BadClientLink } from './ClientTools.jsx';
+import { parseQuestionnaire } from '../shared/questionnaire.js';
 import { Closing, Header, Hero } from './Landing.jsx';
 
 const EXAMPLES = [
@@ -311,6 +313,36 @@ function Point({ point, onChange }) {
     </article>
   );
 }
+function GlanceTable({ rows, compact = false }) {
+  const pad = compact ? 'px-4' : 'px-5';
+  return (
+    <table className={`w-full text-left ${compact ? '' : 'min-w-[600px]'}`}>
+      <thead className="bg-slate-50 dark:bg-slate-950">
+        <tr>
+          <th className={`${pad} py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500`}>Requirement</th>
+          <th className={`${pad} py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500`}>Status</th>
+          <th className={`${pad} py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500`}>Project details</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+        {rows.map((point) => (
+          <tr key={point.id} className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/30">
+            <td className={`${pad} py-3 text-sm font-semibold text-slate-800 dark:text-slate-200`}>
+              {CATEGORY[point.category]?.label ?? point.category}
+            </td>
+            <td className={`${pad} py-3`}>
+              <StatusBadge status={point.status} />
+            </td>
+            <td className={`${compact ? '' : 'max-w-md'} ${pad} py-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400`}>
+              {point.text?.trim() || point.note || 'Not specified'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function RequirementsOverview({ points }) {
   return (
     <section className={`${card} overflow-hidden`}>
@@ -348,44 +380,15 @@ function RequirementsOverview({ points }) {
         </div>
       </div>
 
-      {/* Requirements table: desktop */}
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[600px] text-left">
-          <thead className="bg-slate-50 dark:bg-slate-950">
-            <tr>
-              <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                Requirement
-              </th>
-              <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                Status
-              </th>
-              <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                Project details
-              </th>
-            </tr>
-          </thead>
+      {/* Requirements table: tablet and small laptops (one table) */}
+      <div className="hidden overflow-x-auto md:block xl:hidden">
+        <GlanceTable rows={points} />
+      </div>
 
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {points.map((point) => (
-              <tr
-                key={point.id}
-                className="transition hover:bg-slate-50/80 dark:hover:bg-slate-800/30"
-              >
-                <td className="px-5 py-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                  {CATEGORY[point.category]?.label ?? point.category}
-                </td>
-
-                <td className="px-5 py-3">
-                  <StatusBadge status={point.status} />
-                </td>
-
-                <td className="max-w-md px-5 py-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                  {point.text?.trim() || point.note || 'Not specified'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Requirements table: wide screens (two tables side by side) */}
+      <div className="hidden xl:grid xl:grid-cols-2 xl:divide-x xl:divide-slate-100 dark:xl:divide-slate-800">
+        <GlanceTable rows={points.slice(0, Math.ceil(points.length / 2))} compact />
+        <GlanceTable rows={points.slice(Math.ceil(points.length / 2))} compact />
       </div>
 
       {/* Requirement cards: mobile */}
@@ -414,7 +417,28 @@ function RequirementsOverview({ points }) {
   );
 }
 export default function App() {
+  const clientData = useMemo(() => parseQuestionnaire(window.location.hash), []);
+  if (clientData) return <ClientQuestionnaire data={clientData} />;
+  if (/^#q=/.test(window.location.hash)) return <BadClientLink />;
+  return <Workspace />;
+}
+
+function Workspace() {
+  // Versions belong to the open project and are saved with it in the project history.
+  const [versions, setVersions] = useState([]);
+  const setPoints = (next) => setResult((r) => ({ ...r, points: typeof next === 'function' ? next(r.points) : next }));
   const [input, setInput] = useState('');
+  const [history, setHistory] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('briefready-history') || '[]');
+      return Array.isArray(saved) ? saved.filter((item) => item && item.id && item.result) : [];
+    } catch { return []; }
+  });
+  const [currentProjectId, setCurrentProjectId] = useState(null);
+  const [conversation, setConversation] = useState([]);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [view, setView] = useState('workspace');
+  const [storageWarning, setStorageWarning] = useState(false);
   const [result, setResult] = useState(null);
   const [fileImported, setFileImported] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -427,6 +451,8 @@ export default function App() {
   const [deepAnalysisOpen, setDeepAnalysisOpen] = useState(false);
   const [activeSection, setActiveSection] = useState('workspace');
   const [briefEditing, setBriefEditing] = useState(false);
+  const [briefStale, setBriefStale] = useState(false);
+  useEffect(() => { if (finalText === null) setBriefStale(false); }, [finalText]);
 
   const [theme, setTheme] = useState(() => {
     try {
@@ -446,22 +472,37 @@ export default function App() {
     }
   }, [theme]);
 
+  // Highlight the nav item for the section that contains a reference line near the top of the screen.
+  // The sections are nested (workspace > review > deep-analysis), so the last matching one is the deepest.
   useEffect(() => {
-    const ids = ['workspace', 'review', 'deep-analysis', 'how'];
-    const nodes = ids.map((id) => document.getElementById(id)).filter(Boolean);
-    if (!nodes.length) return;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (visible) setActiveSection(visible.target.id === 'review' ? 'analysis' : visible.target.id === 'deep-analysis' ? 'deep-analysis' : visible.target.id === 'how' ? 'how' : 'workspace');
-    }, { rootMargin: '-18% 0px -65% 0px', threshold: [0, 0.1, 0.25] });
-    nodes.forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
-  }, [Boolean(result), deepAnalysisOpen]);
+    const order = [['workspace', 'workspace'], ['review', 'analysis'], ['deep-analysis', 'deep-analysis'], ['how', 'how']];
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.3;
+      let current = 'workspace';
+      for (const [id, name] of order) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top <= line && r.bottom > line) current = name;
+      }
+      setActiveSection(current);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [Boolean(result), deepAnalysisOpen, view]);
 
   function openDeepAnalysis() {
     if (!result) return;
     setDeepAnalysisOpen(true);
-    setActiveSection('deep-analysis');
     setTimeout(() => document.getElementById('deep-analysis')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   }
 
@@ -469,6 +510,7 @@ export default function App() {
     const timer = copied && setTimeout(() => setCopied(''), 4000);
     return () => clearTimeout(timer);
   }, [copied]);
+
 
   const points = result?.points ?? [];
 
@@ -492,6 +534,57 @@ export default function App() {
     })
     : '';
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('briefready-history', JSON.stringify(history));
+      setStorageWarning(false);
+    } catch {
+      setStorageWarning(true);
+    }
+  }, [history]);
+
+  useEffect(() => {
+    if (!result || !currentProjectId) return;
+    const timer = setTimeout(() => {
+      const now = new Date().toISOString();
+      const entry = {
+        id: currentProjectId, title, originalRequest: result.request || input,
+        result, checkEdits, questionEdits, finalText,
+        fullBrief: finalText ?? generated, versions, conversation,
+        createdAt: history.find((x) => x.id === currentProjectId)?.createdAt || now,
+        updatedAt: now
+      };
+      setHistory((items) => {
+        const index = items.findIndex((x) => x.id === currentProjectId);
+        if (index < 0) return [entry, ...items];
+        const next = [...items]; next[index] = entry; return next;
+      });
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [result, currentProjectId, title, input, checkEdits, questionEdits, finalText, versions, conversation, generated]);
+
+  function recordInteraction(item) {
+    setConversation((items) => [...items, { ...item, timestamp: new Date().toISOString() }]);
+  }
+
+  function reopenProject(project) {
+    setCurrentProjectId(project.id);
+    setTitle(project.title || 'Untitled project');
+    setInput(project.originalRequest || project.result?.request || '');
+    setResult(project.result);
+    setCheckEdits(project.checkEdits || NO_EDITS);
+    setQuestionEdits(project.questionEdits || NO_EDITS);
+    setFinalText(project.finalText ?? null);
+    setVersions(project.versions || []);
+    setConversation(project.conversation || []);
+    setDeepAnalysisOpen(false);
+    setBriefEditing(false);
+    setView('workspace');
+    setCopied('Project restored from history.');
+    setTimeout(() => document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' }), 50);
+  }
+
+
   async function analyse(e) {
     e.preventDefault();
 
@@ -514,6 +607,9 @@ export default function App() {
     try {
       const response = await requestAnalysis(request);
 
+      setCurrentProjectId(globalThis.crypto?.randomUUID?.() || `project-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+      setConversation([]);
+      setVersions([]);
       setResult({ ...response, request });
       setCheckEdits(NO_EDITS);
       setQuestionEdits(NO_EDITS);
@@ -585,12 +681,15 @@ export default function App() {
           return;
         }
 
+        setCurrentProjectId(globalThis.crypto?.randomUUID?.() || `project-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+        setConversation([]);
         setTitle(project.title);
         setResult(project.result);
         setInput(project.result.request);
         setCheckEdits(project.checkEdits);
         setQuestionEdits(project.questionEdits);
         setFinalText(project.finalText);
+        setVersions(project.versions);
         setDeepAnalysisOpen(false);
         setBriefEditing(false);
         setCopied('Project opened.');
@@ -643,9 +742,63 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 transition-colors duration-300 dark:bg-slate-950 dark:text-slate-100">
-      <Header theme={theme} setTheme={setTheme} hasResults={Boolean(result)} activeSection={activeSection} onDeepAnalysis={openDeepAnalysis} />
+      <Header
+        theme={theme}
+        setTheme={setTheme}
+        hasResults={Boolean(result)}
+        activeSection={activeSection}
+        onDeepAnalysis={openDeepAnalysis}
+        onHistory={() => setView('history')}
+        onWorkspace={(target = 'workspace') => {
+          setView('workspace');
+          requestAnimationFrame(() => {
+            document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }}
+        view={view}
+      />
 
       <main id="top">
+        {view === 'history' ? (
+          <section className="min-h-[80vh] bg-slate-50 px-4 py-10 dark:bg-slate-950 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-6xl">
+              <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+                <div><p className="text-xs font-bold uppercase tracking-widest text-indigo-600">Your saved work</p><h1 className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">Project history</h1><p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Your previous briefs and client conversations, saved in this browser.</p></div>
+                <div className="flex flex-wrap gap-2">
+                  {history.length > 0 && (
+                    <button type="button" onClick={() => setConfirmClear(true)} className="rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50 dark:border-rose-500/30 dark:hover:bg-rose-500/10">Delete all</button>
+                  )}
+                  <button onClick={() => setView('workspace')} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white">Back to workspace</button>
+                </div>
+              </div>
+              {confirmClear && history.length > 0 && (
+                <div role="alertdialog" aria-labelledby="clear-title" aria-describedby="clear-desc" className="mb-6 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-500/40 dark:bg-rose-500/10 dark:text-rose-100">
+                  <p id="clear-title" className="font-bold">Delete all {history.length} saved project{history.length === 1 ? '' : 's'}?</p>
+                  <p id="clear-desc" className="mt-1">This removes every project, its versions and its client conversations from this browser. It cannot be undone. Export a project first if you want a backup.{currentProjectId && history.some((x) => x.id === currentProjectId) ? ' The project open now stays on screen but will not be saved again until you analyse a new request.' : ''}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" autoFocus onClick={() => setConfirmClear(false)} className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200">Cancel</button>
+                    <button type="button" onClick={() => { setHistory([]); setCurrentProjectId(null); setConfirmClear(false); setCopied('All saved projects deleted.'); }} className="rounded-lg bg-rose-600 px-3.5 py-2 text-sm font-bold text-white hover:bg-rose-700">Yes, delete all</button>
+                  </div>
+                </div>
+              )}
+              <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                <b>Local storage notice:</b> History is stored only in this browser on this device. It is not synced to an account or other devices. Clearing browser/site data may permanently erase it. Export your project as JSON to keep a backup.
+                {storageWarning && <p className="mt-2 font-semibold">The browser could not save the latest changes. Storage may be full or unavailable; export a JSON backup.</p>}
+              </div>
+              {!history.length ? <div className="rounded-2xl border border-dashed border-slate-300 p-12 text-center dark:border-slate-700"><p className="font-semibold text-slate-700 dark:text-slate-200">No project history yet</p><p className="mt-2 text-sm text-slate-500">Analyse a client request and it will appear here automatically.</p></div> : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {history.map((item) => <article key={item.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                    <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-bold text-slate-900 dark:text-white">{item.title || 'Untitled project'}</h2><span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">{item.conversation?.length || 0} interactions</span></div>
+                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{item.originalRequest || 'No original request saved.'}</p>
+                    <p className="mt-4 text-xs text-slate-400">Updated {new Date(item.updatedAt || item.createdAt).toLocaleString()}</p>
+                    <div className="mt-5 flex flex-wrap gap-2"><button onClick={() => reopenProject(item)} className="rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white">Open project</button><button onClick={() => { if (window.confirm('Delete this project from history?')) setHistory((items) => items.filter((x) => x.id !== item.id)); }} className="rounded-lg border border-rose-200 px-3.5 py-2 text-sm font-semibold text-rose-600 dark:border-rose-500/30">Delete</button></div>
+                    {!!item.conversation?.length && <details className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800"><summary className="cursor-pointer text-sm font-semibold text-slate-700 dark:text-slate-200">View client conversation</summary><div className="mt-3 space-y-3">{item.conversation.map((entry, i) => <div key={i} className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-950"><p className="mb-1 text-xs font-bold uppercase text-indigo-600">{entry.type === 'client-reply' ? 'Client reply' : entry.type === 'questionnaire-sent' ? 'Questionnaire sent' : entry.type === 'reply-changes-applied' ? 'Reply changes applied' : 'Questionnaire answers'}</p>{entry.message && <p className="whitespace-pre-wrap">{entry.message}</p>}{entry.questions?.length > 0 && <p className="text-slate-600 dark:text-slate-300">{entry.questions.length} questions sent</p>}{entry.changes?.map((c, j) => <p key={`c${j}`} className="mt-1"><b>{c.action}</b> · {c.category}: {c.newValue}</p>)}{entry.answers?.map((a, j) => <p key={j} className="mt-1"><b>{a.question}</b><br />{a.answer}</p>)}</div>)}</div></details>}
+                  </article>)}
+                </div>
+              )}
+            </div>
+          </section>
+        ) : <>
         <Hero />
 
         <section
@@ -883,6 +1036,7 @@ export default function App() {
                                   checkEdits,
                                   questionEdits,
                                   finalText,
+                                  versions,
                                 }),
                                 'application/json'
                               )
@@ -899,11 +1053,20 @@ export default function App() {
                       </div>
 
                       {finalText !== null && (
-                        <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
-                          Manual edits are active. Changes made in Deep Analysis
-                          are not automatically reflected in this text. Select
-                          Regenerate text to rebuild it.
-                        </p>
+                        <div role="alert" className={`mt-4 rounded-lg p-3 text-xs ${briefStale ? 'border border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-200' : 'bg-amber-50 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300'}`}>
+                          <p>
+                            {briefStale
+                              ? 'New client answers were added to the points, but this brief has manual edits, so it was not updated.'
+                              : 'Manual edits are active. Later changes to the points are not reflected in this text.'}
+                          </p>
+                          <button
+                            type="button"
+                            className="mt-2 rounded-lg bg-amber-600 px-3 py-1.5 font-semibold text-white hover:bg-amber-700"
+                            onClick={() => { setFinalText(null); setBriefStale(false); }}
+                          >
+                            Update brief from points (replaces manual edits)
+                          </button>
+                        </div>
                       )}
 
                       <div className="mt-5 flex items-start gap-3 rounded-xl bg-indigo-50 p-4 dark:bg-indigo-400/5">
@@ -960,6 +1123,19 @@ export default function App() {
               <div className="mt-5 space-y-5" id="review">
                 {/* PROJECT AT A GLANCE */}
                 <RequirementsOverview points={points} />
+               <ClientTools
+  points={points}
+  setPoints={setPoints}
+  title={title}
+  originalRequest={result.request}
+  conversation={conversation}
+  versions={versions}
+  setVersions={setVersions}
+  onInteraction={recordInteraction}
+  onMerged={() => {
+    if (finalText !== null) setBriefStale(true);
+  }}
+/>
                 <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
                   Want to modify a requirement? Open Deep Analysis to edit its details.
                 </p>
@@ -1229,6 +1405,7 @@ export default function App() {
         </section>
 
         <Closing />
+        </>}
       </main>
 
       {/* Copy/import feedback */}

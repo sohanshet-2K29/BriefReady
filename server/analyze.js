@@ -1,5 +1,6 @@
 
 import { CATEGORIES,CATEGORY, MAX_REQUEST_LENGTH } from '../shared/categories.js';
+import { aiConfig } from './aiConfig.js';
 import { analyzeWithRules } from '../shared/rules.js';
 import { verifyPoints } from '../shared/verify.js';
 import { z } from 'zod';
@@ -882,8 +883,9 @@ Return only valid JSON.
 
 
 async function askAdaption(request, key) {
+  const { url, model } = aiConfig();
   const response = await fetch(
-    'https://api.prod.adaptionlabs.ai/api/v1/responses',
+    url,
     {
       method: 'POST',
       headers: {
@@ -891,7 +893,7 @@ async function askAdaption(request, key) {
         Authorization: `Bearer ${key}`,
       },
       body: JSON.stringify({
-        model: process.env.ADAPTION_MODEL || 'gemma-4-31b-it',
+        model,
         instructions: SYSTEM_PROMPT,
         input: `Analyse this client project request:\n<request>\n${request}\n</request>`,
         max_output_tokens: 3000,
@@ -1038,7 +1040,7 @@ export async function analyze(input) {
     };
   }
 
-  const key = process.env.ADAPTION_API_KEY;
+  const { key } = aiConfig();
 
   if (key) {
     try {

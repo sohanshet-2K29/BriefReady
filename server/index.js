@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { analyze, limited } from './analyze.js';
+import { aiConfig } from './aiConfig.js';
+import replyHandler from '../api/reply.js';
 
 try {
   process.loadEnvFile();
@@ -9,14 +11,11 @@ try {
   console.warn('.env file could not be loaded.');
 }
 
-console.log(
-  'Adaption key loaded:',
-  Boolean(process.env.ADAPTION_API_KEY)
-);
+console.log('AI key loaded:', Boolean(aiConfig().key));
 
 const app = express();
 
-app.use(express.json({ limit: '32kb' }));
+app.use(express.json({ limit: '64kb' }));
 
 // Log every incoming request.
 app.use((req, res, next) => {
@@ -42,6 +41,9 @@ app.post('/api/analyze', async (req, res) => {
     });
   }
 });
+
+// Same handler that Vercel runs, so local development behaves like the deployed app.
+app.post('/api/reply', (req, res) => replyHandler(req, res));
 
 app.use(
   express.static(fileURLToPath(new URL('../dist', import.meta.url)))

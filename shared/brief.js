@@ -20,7 +20,7 @@ export function buildChecklist(points) {
 export function buildQuestions(points) {
   return points
     .filter((p) => p.status !== 'confirmed' && p.question.trim())
-    .map((p) => ({ id: p.id, text: p.question, priority: CATEGORY[p.category].priority, status: p.status }))
+    .map((p) => ({ id: p.id, category: p.category, text: p.question, priority: CATEGORY[p.category].priority, status: p.status }))
     .sort((a, b) => a.priority - b.priority || (a.status === 'unclear' ? -1 : 1) - (b.status === 'unclear' ? -1 : 1));
 }
 

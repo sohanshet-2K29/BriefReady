@@ -4,9 +4,12 @@
 
 BriefReady helps freelancers and developers understand what a client actually needs before starting a project. It analyses unstructured project requests, identifies confirmed, unclear and missing requirements, and generates questions that help clarify expectations.
 
-##  Live Demo
+It also helps freelancers manage ongoing client communication, track changes in project scope, and maintain a history of their projects.
+
+## Live Demo
 
 [Try BriefReady](https://recursivemindsbriefready.vercel.app/)
+
 ## The Problem
 
 Client requests are often incomplete or ambiguous.
@@ -17,19 +20,96 @@ This can lead to misunderstandings, scope creep and unnecessary back-and-forth c
 
 ## What BriefReady Does
 
-BriefReady transforms an unstructured client request into an organised project brief.
+BriefReady transforms an unstructured client request into an organised project brief and helps freelancers manage it throughout the project lifecycle.
 
-### Key Features
+## Key Features
 
-- **Requirement Analysis:** Analyses client requests and extracts relevant project requirements.
+### 1. Requirement Analysis
+- Analyses unstructured client requests using AI.
+- Extracts relevant project requirements.
+- Organises information into categories such as features, budget, deadline, design, platform and more.
+
+### 2. Requirement Classification
 - **Confirmed Requirements:** Identifies information explicitly provided by the client.
 - **Unclear Requirements:** Highlights ambiguous information that needs clarification.
 - **Missing Requirements:** Identifies important details that haven't been provided.
 - **Client Questions:** Generates questions to help freelancers clarify incomplete requirements.
-- **Final Project Brief:** Organises the collected information into a structured project brief.
-- **Editing:** Allows users to review and refine the extracted information.
-- **File Import/Export:** Supports working with project information through file import and export.
-- **Light/Dark Mode:** Provides a theme toggle for the workspace.
+
+### 3. Interactive Project Workspace
+- Review and edit extracted requirements.
+- Refine the generated project brief.
+- Track requirement statuses.
+- View a summary of confirmed, unclear and missing information.
+
+### 4. Client Reply Merge
+Keep the project brief updated as client conversations progress.
+
+- Paste a client's latest reply and analyse it against the existing brief.
+- Detect newly introduced requirements.
+- Identify updates to existing requirements.
+- Flag contradictions instead of automatically overwriting confirmed information.
+- Detect vague responses and generate clarification questions.
+- Review proposed changes individually.
+- Approve only the changes you want to apply.
+
+All proposed changes require freelancer approval before being applied.
+
+### 5. Client Questionnaire
+Collect missing information directly from clients.
+
+- Generate a shareable link containing the project's open questions.
+- Clients can answer questions through a standalone page.
+- The original project request is not included in the questionnaire link.
+- Generate a reply code containing the client's answers.
+- Import the reply code into BriefReady.
+- Review and approve individual answers before merging them into the brief.
+
+The questionnaire workflow does not require a separate database.
+
+### 6. Version History & Scope Tracking
+Track how project requirements evolve over time.
+
+- Save named versions of a project brief.
+- Mark a version as the agreed project baseline.
+- Compare the current brief against the agreed baseline or another saved version.
+- Identify added, removed and modified requirements.
+- Generate a scope change report.
+- Copy the report for documentation or client communication.
+
+This helps freelancers identify changes in project scope and keep track of evolving requirements.
+
+### 7. Project History
+Every analysed project is automatically saved in the browser.
+
+- Access previous projects through the History page.
+- Reopen projects and continue working on them.
+- Maintain separate versions and client conversations for each project.
+- Delete projects when they are no longer needed.
+- Export projects as JSON files for backup.
+
+Project history is stored locally in the browser. Clearing browser site data removes locally saved projects, so exporting important projects is recommended.
+
+### 8. File Import & Export
+- Import and export project information.
+- Export saved projects as JSON files.
+- Keep backups of project data for future use.
+
+### 9. Modern Workspace UI
+- Compact freelancer-focused navigation.
+- Side-by-side request and workspace overview.
+- Responsive layout.
+- Persistent light/dark theme toggle.
+- Compact findings summary for quick project assessment.
+
+## How It Works
+
+1. **Submit a Request:** Paste the client's project description.
+2. **Analyse Requirements:** BriefReady identifies confirmed, unclear and missing information.
+3. **Review the Brief:** Edit and refine the generated requirements.
+4. **Clarify with Clients:** Use Client Reply Merge or generate a client questionnaire.
+5. **Approve Changes:** Review proposed updates before applying them.
+6. **Track Scope:** Save versions and compare changes against the agreed baseline.
+7. **Manage Projects:** Reopen previous projects through Project History.
 
 ## Tech Stack
 
@@ -41,6 +121,7 @@ BriefReady transforms an unstructured client request into an organised project b
 | Express | Local development API server |
 | Zod | Data validation |
 | Adaption AI API | AI-powered requirement analysis |
+| Vercel | Deployment and serverless API functions |
 
 ## Running Locally
 
@@ -53,73 +134,126 @@ BriefReady transforms an unstructured client request into an organised project b
 
 1. Clone the repository:
 
-   git clone YOUR_GITHUB_REPOSITORY_URL
-
+   ```bash
+   git clone https://github.com/sohanshet-2K29/BriefReady.git
+   ```
 
 2. Navigate into the project:
 
-   cd briefready
-   
+   ```bash
+   cd BriefReady
+   ```
 
 3. Install dependencies:
 
+   ```bash
    npm install
-   
+   ```
 
 4. Create a `.env` file using `.env.example` as a template.
 
 5. Add your Adaption API credentials:
 
+   ```env
    ADAPTION_API_KEY=your_api_key
    ADAPTION_MODEL=gemma-4-31b-it
+   ```
 
-6. Start the development servers:
+   The newer `AI_API_KEY`, `AI_MODEL` and `AI_API_URL` environment variable names are also supported.
 
+6. Start the development server:
+
+   ```bash
    npm run dev
-   
+   ```
 
 7. Open the local URL printed by Vite, usually:
 
    `http://localhost:5173`
 
+For local testing of Vercel serverless API functions, use:
+
+```bash
+vercel dev
+```
+
+Without an AI key, the built-in rule-based analysis engine can be used where supported.
+
+**Important:** Never expose API credentials in frontend code or commit your `.env` file.
+
 ### Production Build
 
-To generate the frontend production build:
+Generate the frontend production build:
 
+```bash
 npm run build
-
+```
 
 ### Run Tests
 
-npm test
+Execute the automated test suite:
 
+```bash
+npm test
+```
+
+### Test AI Integration
+
+Check whether the configured AI integration is working:
+
+```bash
+npm run check-ai
+```
+
+This sends a sample request and may consume API credits.
 
 ## Deployment
 
 The project is configured for deployment on Vercel.
 
-- Frontend: Vite production build.
-- Backend: Vercel serverless API function.
-- API endpoint: `/api/analyze`.
+- **Frontend:** Vite production build.
+- **Backend:** Vercel serverless API functions.
+- **Analysis endpoint:** `/api/analyze`
+- **Client reply endpoint:** `/api/reply`
 
-Configure `ADAPTION_API_KEY` and, optionally, `ADAPTION_MODEL` in your Vercel project environment variables.
+Configure the required environment variables in your Vercel project settings:
+
+- `ADAPTION_API_KEY` or `AI_API_KEY`
+- `ADAPTION_MODEL` or `AI_MODEL` (optional)
+- `AI_API_URL` (optional)
 
 Never expose API credentials in frontend code or commit your `.env` file.
 
 ## Project Structure
 
-briefready/
-├── api/          # Vercel serverless API
+```text
+BriefReady/
+├── api/          # Vercel serverless API functions
 ├── scripts/      # Utility scripts
-├── server/       # Backend analysis logic and local server
-├── shared/       # Shared analysis and validation logic
+├── server/       # Backend analysis and reply logic
+├── shared/       # Shared analysis, merge and validation logic
 ├── src/          # React frontend
 ├── test/         # Automated tests
 ├── index.html
 ├── package.json
 ├── vercel.json
 └── vite.config.js
+```
+
+## Data Storage
+
+- Project history, saved versions and client conversations are stored locally in the browser.
+- Questionnaire links contain only open questions, not the original project request.
+- Client questionnaire answers are returned through reply codes.
+- Projects can be exported as JSON files for backup.
+- AI-powered analysis sends relevant project information to the configured AI service.
+
+No central database is required for the browser-based project history and questionnaire workflow.
 
 ## License
 
 This project is currently not distributed under an open-source license.
+
+---
+
+**BriefReady — Understand the requirements. Clarify the scope. Build with confidence.**

@@ -36,33 +36,58 @@ function Brand({ small }) {
   );
 }
 
-export function Header({ theme, setTheme, hasResults = false, onDeepAnalysis, activeSection = 'workspace' }) {
+export function Header({
+  theme,
+  setTheme,
+  hasResults = false,
+  onDeepAnalysis,
+  activeSection = 'workspace',
+  onHistory,
+  onWorkspace,
+  view = 'workspace',
+}) {
   const link = (id) =>
-    `transition hover:text-indigo-600 dark:hover:text-indigo-400 ${activeSection === id ? 'font-bold text-indigo-600 dark:text-indigo-400' : ''}`;
+    `transition hover:text-indigo-600 dark:hover:text-indigo-400 ${activeSection === id && view === 'workspace' ? 'font-bold text-indigo-600 dark:text-indigo-400' : ''}`;
+
+  const goToWorkspace = (target = 'workspace') => {
+    onWorkspace?.(target);
+  };
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
       <div className="mx-auto flex h-[68px] w-full max-w-[1440px] items-center justify-between gap-3 px-[5%] min-[1500px]:px-0">
-        <Brand />
+        <button type="button" onClick={() => goToWorkspace('top')} aria-label="BriefReady home" className="text-left">
+          <Brand />
+        </button>
         <nav className="hidden gap-7 text-[15px] text-slate-500 md:flex dark:text-slate-400" aria-label="Main navigation">
-          <a href="#workspace" className={link('workspace')}>Workspace</a>
-          <a href={hasResults ? '#review' : '#workspace'} className={link('analysis')}>Analysis</a>
+          <button type="button" onClick={() => goToWorkspace('workspace')} className={link('workspace')}>Workspace</button>
           <button
             type="button"
+            onClick={() => goToWorkspace('review')}
             disabled={!hasResults}
+            className={`${link('analysis')} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-slate-500`}
+          >
+            Analysis
+          </button>
+          <button
+            type="button"
+            disabled={!hasResults || view === 'history'}
             onClick={onDeepAnalysis}
             aria-label="Open Deep Analysis"
             className={`${link('deep-analysis')} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-slate-500`}
           >
             Deep Analysis
           </button>
-          <a href="#how" className={link('how')}>How it works</a>
+          <button type="button" onClick={() => goToWorkspace('how')} className={link('how')}>How it works</button>
+          <button type="button" onClick={onHistory} className={`transition hover:text-indigo-600 dark:hover:text-indigo-400 ${view === 'history' ? 'font-bold text-indigo-600 dark:text-indigo-400' : ''}`}>History</button>
         </nav>
         <div className="flex items-center gap-4 sm:gap-5">
           <span className="hidden items-center gap-1.5 text-sm text-slate-500 xl:flex dark:text-slate-400">
-            <i className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Nothing saved by the app
+            <i className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Saved locally
           </span>
-          <a href="#workspace" className="text-sm font-bold text-indigo-600 dark:text-indigo-400">Try it free <span className="ml-1">↗</span></a>
+          <button type="button" onClick={() => goToWorkspace('workspace')} className="text-sm font-semibold text-slate-600 hover:text-indigo-600 md:hidden dark:text-slate-300">Workspace</button>
+          <button type="button" onClick={onHistory} className="text-sm font-semibold text-slate-600 hover:text-indigo-600 md:hidden dark:text-slate-300">History</button>
+          <button type="button" onClick={() => goToWorkspace('workspace')} className="hidden text-sm font-bold text-indigo-600 sm:inline dark:text-indigo-400">Try it free <span className="ml-1">↗</span></button>
           <ThemeButton theme={theme} setTheme={setTheme} />
         </div>
       </div>
