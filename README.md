@@ -10,6 +10,22 @@ It also helps freelancers manage ongoing client communication, track changes in 
 
 [Try BriefReady](https://recursivemindsbriefready.vercel.app/)
 
+## Screenshots
+### Homepage
+![Landing Page](screenshots/Landingpage.png)
+
+### Workspace
+![Workspace](screenshots/Workspace.png)
+
+### Requirement Analysis
+![Requirement Analysis](screenshots/analysis.png)
+
+### Deep Analysis
+![Deep Analysis](screenshots/DeepAnalysis.png)
+
+### Client Reply Merge
+![Client Reply Merge](screenshots/ClientLoop.png)
+
 ## The Problem
 
 Client requests are often incomplete or ambiguous.
