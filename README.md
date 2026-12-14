@@ -26,6 +26,21 @@ It also helps freelancers manage ongoing client communication, track changes in 
 ### Client Reply Merge
 ![Client Reply Merge](screenshots/ClientLoop.png)
 
+## Try BriefReady in One Minute
+
+Explore BriefReady's core workflow using a sample project:
+
+1. **Start with a Sample:** Open the [Live Demo](https://recursivemindsbriefready.vercel.app/), select *Bakery Orders*, and click **Analyse Request**.
+2. **Establish a Baseline:** Navigate to *Version History*, save a version named `Agreed`, and mark it as the agreed baseline.
+3. **Simulate a Client Update:** Under *Client Reply*, enter:
+   > Also add online payments. The deadline is 15 January 2027.
+   
+   Click **Analyse Reply**, review the proposed changes, and apply your selected updates.
+4. **Track Scope Changes:** Save a new version and compare it against the agreed baseline to generate a scope-change report.
+5. **Try Client Questionnaires (Optional):** Create a client link, open it in a new tab, submit answers, and import the generated reply code into BriefReady.
+
+Experience how BriefReady transforms initial requirements into an evolving, reviewable project brief.
+
 ## The Problem
 
 Client requests are often incomplete or ambiguous.
